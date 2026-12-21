@@ -1,0 +1,11 @@
+name: Tieni sveglio Supabase
+# I progetti Supabase gratuiti vanno in pausa dopo 7 giorni senza richieste: una richiesta al giorno li tiene attivi.
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/crowd?select=id&limit=1" -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}"

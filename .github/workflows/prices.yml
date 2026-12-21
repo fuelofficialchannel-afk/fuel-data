@@ -1,0 +1,37 @@
+name: Prezzi e sito
+on:
+  schedule:
+    - cron: "40 5 * * *"    # ogni giorno (UTC) dopo la pubblicazione MIMIT
+    - cron: "40 11 * * *"
+    - cron: "40 17 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/build-prices.js docs/prices
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: docs }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # GitHub spegne le automazioni dopo 60 giorni senza attività: questo le riaccende ogni volta che girano
+      - name: Tieni attive le automazioni
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow enable prices.yml --repo "$GITHUB_REPOSITORY" || true
